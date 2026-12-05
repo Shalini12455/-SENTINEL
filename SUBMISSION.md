@@ -1,6 +1,10 @@
 # Problem 3: Adversarial Market-Making Agent
-
-**Repository:** local workspace (`yubi`) | **Commit:** `HEAD` (see `git rev-parse --short HEAD`)
+Submission Header: 3.Adversarial Market-Making Agent
+Candidate Name:Badveli Shalini reddy
+Institution & Roll Identifier:VIT - 23BCE20307
+GitHub Repository Link:https://github.com/Shalini12455/-SENTINEL.git
+Target Commit Hash: 8b6e04e382a2dfeb2c933e16b06c2cb900bc8076
+**Candidate:** Shalini | **Repository:** https://github.com/Shalini12455/-SENTINEL | **Core Commit:** `8b6e04e`
 
 ## 1. Problem Definition
 Market makers earn the bid-ask spread from uninformed noise flow while facing adverse selection from informed traders, momentum snipers, and spoofers who exploit stale quotes around price jumps. Naive fixed-spread quoting accumulates toxic inventory right before adverse moves, yielding negative PnL (`-94.00` mean across 250 held-out episodes). The goal is a deterministic, low-latency Python agent that quotes profitably across calm, high-volatility, flash-jump, toxic-burst, and thin-liquidity regimes while strictly obeying inventory, quote-integrity, and kill-switch invariants.
