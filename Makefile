@@ -4,7 +4,7 @@ PYTHONPATH := .
 .PHONY: run test bench demo docker
 
 run:
-	PYTHONPATH=. $(PYTHON) -m src.benchmark --quick
+	PYTHONPATH=. $(PYTHON) -m src.benchmark --quick --out-dir results/quick
 
 test:
 	PYTHONPATH=. $(PYTHON) -m pytest -v

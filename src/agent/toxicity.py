@@ -58,7 +58,7 @@ class ToxicityDetector:
         self._vpin_sum: float = 0.0
 
         self._pending_markouts: deque[tuple[int, float, int]] = deque()
-        self.resolved_markouts: list[float] = []
+        self.resolved_markouts: deque[float] = deque(maxlen=1000)
         self._ewma_adverse: float = 0.0
         self._ewma_net_markout: float = 0.0
         self._last_toxic_dir: float = 0.0

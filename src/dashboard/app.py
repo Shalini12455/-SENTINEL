@@ -792,7 +792,7 @@ def _render_live_arena(p: dict[str, str]) -> None:
 
     with k2:
         with st.container(border=True):
-            _card_header("Sharpe Ratio", f"Seed {seed}")
+            _card_header("Episode Sharpe (√252)", f"Seed {seed}")
             sh_color = p["buy"] if cur_sharpe >= 0 else p["sell"]
             st.markdown(
                 f"<div class='kpi-row'><span class='kpi-val'>{cur_sharpe:.2f}</span>"
@@ -1123,7 +1123,7 @@ def _render_benchmarks(p: dict[str, str]) -> None:
 
     with st.container(border=True):
         _card_header("Overall Agent Comparison", f"{int(summary_df['episodes'].iloc[0])} episodes/agent")
-        _render_table(summary_df, p)
+        _render_table(summary_df.rename(columns={"sharpe": "sharpe_sqrt252"}), p)
 
     c1, c2 = st.columns(2)
     with c1:
@@ -1156,7 +1156,7 @@ def _render_benchmarks(p: dict[str, str]) -> None:
     s1, s2 = st.columns(2)
     with s1:
         with st.container(border=True):
-            _card_header("Parameter Sensitivity (No Overfitting)", "Held-Out Mean PnL")
+            _card_header("Parameter Sensitivity Grid", "Same Held-Out Seeds")
             if sens_file.exists():
                 sens_df = pd.read_csv(sens_file)
                 piv = sens_df.pivot(index="gamma_base", columns="spread_tox_mult", values="mean_pnl")
@@ -1203,7 +1203,7 @@ def _render_leaderboard(p: dict[str, str]) -> None:
         with st.container(border=True):
             t_df = pd.read_csv(tourn_file)
             _card_header("Multi-Seed Shared-Book Championship", f"{int(t_df['rounds'].iloc[0])} held-out rounds")
-            _render_table(t_df, p)
+            _render_table(t_df.rename(columns={"sharpe": "sharpe_sqrt252"}), p)
 
     res = run_cached_tournament(scenario, seed, n_ticks=350)
     rows = []
@@ -1212,7 +1212,7 @@ def _render_leaderboard(p: dict[str, str]) -> None:
             {
                 "Agent": aid,
                 "PnL": pnls[-1],
-                "Sharpe": compute_sharpe(pnls),
+                "Sharpe (√252)": compute_sharpe(pnls),
                 "MaxDD": compute_max_drawdown(pnls),
                 "Final Inv": res.inv_series[aid][-1],
                 "Fills": res.fill_counts[aid],

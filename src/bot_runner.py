@@ -44,20 +44,35 @@ class BotAdapter:
 
     def step_json(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Process one incoming JSON market update and return a JSON quote instruction."""
-        snap = MarketSnapshot(
-            timestamp=int(payload["timestamp"]),
-            feed_time=float(payload.get("feed_time", payload["timestamp"])),
-            bids=[(float(px), int(sz)) for px, sz in payload.get("bids", [])],
-            asks=[(float(px), int(sz)) for px, sz in payload.get("asks", [])],
-            recent_trades=[_parse_fill(t) for t in payload.get("recent_trades", [])],
-            last_price=float(payload.get("last_price", 0.0)),
-            mid_price=float(payload["mid_price"]) if payload.get("mid_price") is not None else None,
-        )
-        own_fills = [_parse_fill(f) for f in payload.get("own_fills", [])]
+        try:
+            if not isinstance(payload, dict):
+                raise TypeError("payload must be a JSON object")
+            snap = MarketSnapshot(
+                timestamp=int(payload["timestamp"]),
+                feed_time=float(payload.get("feed_time", payload["timestamp"])),
+                bids=[(float(px), int(sz)) for px, sz in payload.get("bids", [])],
+                asks=[(float(px), int(sz)) for px, sz in payload.get("asks", [])],
+                recent_trades=[_parse_fill(t) for t in payload.get("recent_trades", [])],
+                last_price=float(payload.get("last_price", 0.0)),
+                mid_price=float(payload["mid_price"]) if payload.get("mid_price") is not None else None,
+            )
+            own_fills = [_parse_fill(f) for f in payload.get("own_fills", [])]
+            inventory = int(payload.get("inventory", 0))
+            cash = float(payload.get("cash", 0.0))
+        except (KeyError, TypeError, ValueError):
+            return {
+                "agent_id": self.agent.agent_id,
+                "bid_price": None,
+                "bid_size": 0,
+                "ask_price": None,
+                "ask_size": 0,
+                "reason": "BAD_INPUT",
+            }
+
         action: QuoteAction = self.agent.on_tick(
             snapshot=snap,
-            inventory=int(payload.get("inventory", 0)),
-            cash=float(payload.get("cash", 0.0)),
+            inventory=inventory,
+            cash=cash,
             own_fills=own_fills,
         )
         return {
@@ -77,8 +92,21 @@ def run_stdio_loop(agent_id: str = "yubi_mm") -> None:
         text = line.strip()
         if not text:
             continue
-        payload = json.loads(text)
-        if payload.get("cmd") == "reset":
+        try:
+            payload = json.loads(text)
+        except json.JSONDecodeError:
+            resp = {
+                "agent_id": adapter.agent.agent_id,
+                "bid_price": None,
+                "bid_size": 0,
+                "ask_price": None,
+                "ask_size": 0,
+                "reason": "BAD_INPUT",
+            }
+            sys.stdout.write(json.dumps(resp) + "\n")
+            sys.stdout.flush()
+            continue
+        if isinstance(payload, dict) and payload.get("cmd") == "reset":
             adapter.reset()
             sys.stdout.write(json.dumps({"status": "reset"}) + "\n")
             sys.stdout.flush()

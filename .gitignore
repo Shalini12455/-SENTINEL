@@ -5,6 +5,7 @@ __pycache__/
 .hypothesis/
 .venv/
 venv/
+results/quick/
 *.egg-info/
 dist/
 build/

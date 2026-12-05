@@ -85,6 +85,27 @@ def test_shared_book_tournament_and_bot_adapter() -> None:
     assert out["bid_price"] < out["ask_price"]
 
 
+def test_noise_market_orders_trade_with_background_depth_not_stp() -> None:
+    """Regression test: noise market orders use distinct taker ID and don't cancel background depth."""
+    engine = SimulationEngine(tick_size=0.01, initial_price=100.0)
+    agent = AdversarialMarketMaker(AgentConfig(agent_id="yubi_mm", max_inv=50))
+    trace = engine.run(agent, scenario_name="calm", seed=42, n_ticks=150, adversary_mode="none")
+    noise_vs_noise = [f for f in trace.all_trades if f.maker_id == "noise" and f.taker_id == "noise_taker"]
+    assert len(noise_vs_noise) > 0
+    # Ensure background replenishment never picks off resting agent quotes.
+    assert not any(f.maker_id == "yubi_mm" and f.taker_id == "noise" for f in trace.all_trades)
+
+
+def test_bot_adapter_bad_input_returns_safe_empty_quote() -> None:
+    """Malformed or incomplete JSON payloads must return BAD_INPUT instead of crashing."""
+    adapter = BotAdapter(agent_id="yubi_mm")
+    for bad in [{}, {"timestamp": "not_an_int"}, {"timestamp": 1, "bids": [["bad", 1]]}, None]:
+        resp = adapter.step_json(bad)  # type: ignore[arg-type]
+        assert resp["reason"] == "BAD_INPUT"
+        assert resp["bid_price"] is None and resp["ask_price"] is None
+        assert resp["bid_size"] == 0 and resp["ask_size"] == 0
+
+
 @given(
     bid_px=st.floats(min_value=10.0, max_value=500.0, allow_nan=False, allow_infinity=False),
     spread=st.floats(min_value=0.01, max_value=10.0, allow_nan=False, allow_infinity=False),

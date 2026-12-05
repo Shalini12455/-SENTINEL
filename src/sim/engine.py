@@ -335,6 +335,10 @@ class SimulationEngine:
             s_prev = float(fundamental_path[max(0, t - 1)])
             s_future = float(fundamental_path[min(len(fundamental_path) - 1, t + self.lookahead_ticks)])
 
+            # Cancel agents' prior quotes before rebuilding background depth so rebuild does not pick off stale quotes.
+            for aid in ledgers:
+                book.cancel_agent_orders(aid)
+
             # 1. Refresh background liquidity around current fundamental.
             replenish_fills = noise.replenish_book(book, s_now, cfg.half_spread_ticks, rng, timestamp=t)
             for fl in replenish_fills:
@@ -568,6 +572,9 @@ class SimulationEngine:
             s_now = float(fundamental_path[t])
             s_prev = float(fundamental_path[max(0, t - 1)])
             s_future = float(fundamental_path[min(len(fundamental_path) - 1, t + self.lookahead_ticks)])
+
+            for aid in ledgers:
+                book.cancel_agent_orders(aid)
 
             rep_fills = noise.replenish_book(book, s_now, cfg.half_spread_ticks, rng, timestamp=t)
             for fl in rep_fills:

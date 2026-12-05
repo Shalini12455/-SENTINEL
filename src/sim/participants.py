@@ -98,7 +98,8 @@ class NoiseTrader:
         for _ in range(n_arrivals):
             side: Side = "BUY" if rng.random() < buy_prob else "SELL"
             size = int(rng.integers(self.cfg.noise_market_size_min, self.cfg.noise_market_size_max + 1))
-            fills.extend(book.submit_market_order(self.agent_id, side, size, timestamp))
+            # Use distinct taker ID so STP does not cancel resting background noise depth.
+            fills.extend(book.submit_market_order(f"{self.agent_id}_taker", side, size, timestamp))
         return fills
 
 

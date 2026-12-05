@@ -1,8 +1,8 @@
-# Yubi Challenge: Adversarial Market-Making Agent
+# SENTINEL: Adversarial Market-Making Agent
 
 **Live Demo:** https://sentinelmm.streamlit.app
 
-Adaptive market-making agent built around Avellaneda-Stoikov quoting, microprice fair value, EWMA volatility, online order-arrival decay estimation, and an $O(1)$ causal toxicity layer (`OFI + VPIN + post-fill markout`) protected by hard risk invariants.
+Adaptive market-making agent built around Avellaneda-Stoikov quoting, microprice fair value, EWMA volatility, online order-arrival decay `k`, and an $O(1)$ causal toxicity layer (`OFI + VPIN + post-fill markout`) protected by hard risk invariants.
 
 ## 3-Line Quickstart
 
@@ -12,7 +12,29 @@ make test
 make run
 ```
 
-*(On Windows without `make`, run `python -m pytest -v` and `python -m src.benchmark --quick`.)*
+**Single Docker Command:**
+
+```bash
+docker build -t yubi-mm . && docker run --rm yubi-mm
+```
+
+*(On Windows without `make`, run `python -m pytest -v` and `python -m src.benchmark --quick --out-dir results/quick`.)*
+
+## Repository Layout
+
+```text
+├── Dockerfile / Makefile
+├── pyproject.toml / requirements.lock / requirements.txt
+├── src/
+│   ├── agent/          # estimators.py, toxicity.py, risk.py, market_maker.py
+│   ├── sim/            # order_book.py, participants.py, engine.py
+│   ├── dashboard/      # 5-page Dark/Light Streamlit UI (app.py)
+│   ├── benchmark.py    # 50-seed evaluations, ablation, sensitivity & tournament
+│   ├── bot_runner.py   # JSON-lines stdio adapter & tournament CLI
+│   └── metrics.py      # PnL, Episode Sharpe (sqrt(252)), drawdown, markout, latency
+├── results/            # Committed 50-seed benchmark CSVs (quick runs go to results/quick/)
+└── tests/              # 22 tests (order book, invariants, edge cases, adversarial + Hypothesis)
+```
 
 ## Architectural Execution Flow
 
@@ -31,23 +53,23 @@ flowchart LR
 
 | Command | Purpose |
 | --- | --- |
-| `make run` | Runs 10-seed held-out sample evaluation across all 5 scenarios (<30s). |
-| `make test` | Runs full `pytest` suite (`order_book`, `invariants`, `edge_cases`, `adversarial` + Hypothesis). |
-| `make bench` | Runs full 50-seed held-out benchmark (`250` episodes/agent) and writes `results/*.csv`. |
-| `make demo` | Launches the 5-page dark-theme Streamlit arena (`src/dashboard/app.py`). |
-| `make docker` | Builds `yubi-mm:latest` (`python:3.11.9-slim`) and runs `make test` and `make run` inside it. |
+| `make test` | Runs all `22` `pytest` tests (`order_book`, `invariants`, `edge_cases`, `adversarial`). |
+| `make run` | Runs 10-seed sample evaluation writing to `results/quick/` (~15s). |
+| `make bench` | Runs full 50-seed evaluation (`250` episodes/agent) and writes `results/*.csv`. |
+| `make demo` | Launches the 5-page Dark/Light Streamlit UI (`src/dashboard/app.py`). |
+| `make docker` | Builds `yubi-mm:latest` (`python:3.11.9-slim`) and runs `make test` and `make run`. |
 
-## Expected Output (`make bench` — 50 Held-Out Seeds × 5 Scenarios)
+## Benchmark Results (50 Held-Out Seeds × 5 Scenarios = 250 Episodes/Agent)
 
-```text
-=== OVERALL BENCHMARK SUMMARY (HELD-OUT SEEDS) ===
-   agent_name  episodes  mean_pnl  sharpe  mean_max_dd  worst_max_dd  max_abs_inv  avg_abs_inv  fill_ratio  adverse_cost  p50_us   p99_us
-        Naive       250  -93.9991 -1.0585    -131.6545     -332.8800           50      24.5197      1.4597       -0.0011 11.0140  32.2950
-      PlainAS       250  437.2920  8.9678     -14.6841     -128.5250           50      11.3072      1.1967       -0.1832 43.8846 117.6417
-AdversarialMM       250  643.8578  9.2677     -18.9159     -201.5869           50      13.2038      1.1200       -0.2954 46.1146 127.1956
-```
+| Agent | Mean PnL | Sharpe (`√252`) | Mean MaxDD | Avg `\|Inv\|` | Fill Ratio | Adverse Cost | p99 Latency |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Naive | -79.17 | -0.90 | -120.21 | 23.39 | 0.603 | +0.057 | 27.4 us |
+| PlainAS (Tox OFF) | -13.99 | -1.03 | -18.63 | 2.22 | 0.318 | +0.009 | 97.2 us |
+| **AdversarialMM (Tox ON)** | **+0.62** | **+0.26** | **-7.97** | **2.16** | **0.145** | **-0.003** | **102.0 us** |
 
-- `results/episodes.csv`: Per-episode metrics across all seeds and regimes.
-- `results/benchmark_summary.csv`: Overall agent comparison.
-- `results/scenario_summary.csv`: Per-scenario metrics (`calm`, `high_vol`, `flash_jump`, `toxic_burst`, `thin_liquidity`).
-- `results/ablation.csv`: Controlled toxicity ON vs OFF ablation table.
+In the 50-round shared-book tournament (`results/tournament_summary.csv`), `AdversarialMM` ranks `#1` (`+0.16` mean PnL vs `-2.19` Conservative, `-11.73` PlainAS, `-65.33` Naive).
+
+## Limitations
+- **Near-breakeven aggregate profit (`+0.62`)**: Spread capture barely offsets informed flow; the primary gains are cutting losses and drawdown (`-7.97` vs `-18.63` PlainAS and `-120.21` Naive).
+- **Regime losses**: `AdversarialMM` loses in `flash_jump` (`-8.93`) and `high_vol` (`-1.28`) because causal signals react *after* initial toxic flow or 5-tick markouts materialize.
+- **Simulation assumptions**: Discrete tick cancel/replace resets queue priority each tick, the `InformedTrader` sees 4 ticks ahead to model private information (never exposed to agents), and the sensitivity grid uses the same held-out seeds (`1000..1009`) with no separate outer validation split.
