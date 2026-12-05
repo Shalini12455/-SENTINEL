@@ -1,5 +1,7 @@
 # Yubi Challenge: Adversarial Market-Making Agent
 
+**Live Demo:** https://sentinelmm.streamlit.app
+
 Adaptive market-making agent built around Avellaneda-Stoikov quoting, microprice fair value, EWMA volatility, online order-arrival decay estimation, and an $O(1)$ causal toxicity layer (`OFI + VPIN + post-fill markout`) protected by hard risk invariants.
 
 ## 3-Line Quickstart
