@@ -1,0 +1,7 @@
+hypothesis==6.170.28
+numpy==2.4.4
+pandas==3.0.2
+plotly==7.2.0
+pytest==9.2.0
+scipy==1.17.1
+streamlit==1.68.0
