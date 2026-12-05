@@ -21,6 +21,12 @@ test = [
     "hypothesis==6.170.28",
 ]
 
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.poetry]
+package-mode = false
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
