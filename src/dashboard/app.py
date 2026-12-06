@@ -107,17 +107,20 @@ def _inject_theme_css(p: dict[str, str]) -> None:
         [data-testid="stMainBlockContainer"],
         .block-container {{
             padding-top: 2.85rem !important;
-            padding-bottom: 1.6rem !important;
+            padding-bottom: 3.8rem !important;
             padding-left: 2.0rem !important;
             padding-right: 2.0rem !important;
             max-width: 100% !important;
         }}
-        /* Hide Deploy button, status widget, and menu clutter */
+        /* Hide Deploy button, status widget, Manage-app badge, and menu clutter */
         [data-testid="stAppDeployButton"],
         .stDeployButton,
         [data-testid="stMainMenu"],
         [data-testid="stStatusWidget"],
-        [data-testid="stToolbarActions"] {{
+        [data-testid="stToolbarActions"],
+        [data-testid="manage-app-button"],
+        [class*="viewerBadge"],
+        [class*="manageApp"] {{
             display: none !important;
         }}
         header[data-testid="stHeader"] {{
